@@ -10,6 +10,22 @@ Este projeto nasceu da vontade de explorar o desenvolvimento de jogos em C++, us
 
 As demais partes do projeto, incluindo a interface web, a integração com WebAssembly, a configuração de publicação e os materiais de apoio, foram desenvolvidas com auxílio de inteligência artificial para viabilizar e complementar essa experiência de aprendizado.
 
+## Organização do repositório
+
+```text
+brito/           Núcleo do jogo e regras do xadrez, em C++
+  include/       Declarações (Chess.h)
+  src/           Tabuleiro (Board.cpp) e partida (Game.cpp)
+i.a/             Interface e material de apoio
+  web/           Página publicada: HTML, CSS, JavaScript e imagens
+  wasm/          Ponte em C++ entre o JavaScript e o núcleo
+  scripts/       Compilação, servidor local e execução dos testes
+  tests/         Testes do núcleo, da integração e da interface
+.github/         Publicação no GitHub Pages
+```
+
+Essa divisão mostra o foco de aprendizado do projeto. Ela organiza os assuntos, e não serve como prova de autoria de cada arquivo.
+
 ## Limitações
 
 - Os empates implementados são afogamento e material insuficiente básico. Não há regra dos 50 ou 75 lances, repetição de posição, reivindicação ou botão de acordo.

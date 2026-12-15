@@ -8,7 +8,7 @@ try {
     }
     & ./build/oracle-venv/Scripts/python.exe -m pip install -r tests/requirements.txt
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao instalar o oraculo de teste.' }
-    & $Compiler -std=c++17 -O2 -DNDEBUG -Wall -Wextra -Wpedantic -Iengine/include engine/src/Board.cpp engine/src/Game.cpp tests/oracle_bridge.cpp -o build/oracle_bridge.exe
+    & $Compiler -std=c++17 -O2 -DNDEBUG -Wall -Wextra -Wpedantic -I../brito/include ../brito/src/Board.cpp ../brito/src/Game.cpp tests/oracle_bridge.cpp -o build/oracle_bridge.exe
     if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o comparador.' }
     & ./build/oracle-venv/Scripts/python.exe tests/test_oracle.py
     if ($LASTEXITCODE -ne 0) { throw 'Comparacao independente falhou.' }

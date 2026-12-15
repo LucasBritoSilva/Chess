@@ -1,7 +1,7 @@
-/build/
-/web/generated/
+/i.a/build/
+/i.a/web/generated/
 /.tools/
 __pycache__/
 *.pyc
-/node_modules/
+/i.a/node_modules/
 

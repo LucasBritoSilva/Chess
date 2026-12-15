@@ -25,14 +25,15 @@ jobs:
           node-version: 24
       - name: Compilar WebAssembly e testar o núcleo
         shell: pwsh
-        run: ./scripts/test-wasm.ps1
+        run: ./i.a/scripts/test-wasm.ps1
       - name: Testar a interface
+        working-directory: i.a
         run: |
           npm ci --ignore-scripts
           npm run test:ui
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: web
+          path: i.a/web
 
   deploy:
     if: github.ref == 'refs/heads/main'
