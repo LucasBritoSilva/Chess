@@ -19,7 +19,7 @@ brito/           Núcleo do jogo e regras do xadrez, em C++
 i.a/             Interface e material de apoio
   web/           Página publicada: HTML, CSS, JavaScript e imagens
   wasm/          Ponte em C++ entre o JavaScript e o núcleo
-  scripts/       Compilação, servidor local e execução dos testes
+  scripts/       Compilação e testes
   tests/         Testes do núcleo, da integração e da interface
 .github/         Publicação no GitHub Pages
 ```

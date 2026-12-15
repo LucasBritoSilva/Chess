@@ -349,6 +349,6 @@ try {
   $("status-label").textContent = "NÃO FOI POSSÍVEL INICIAR";
   $("status-title").textContent = "Tabuleiro indisponível";
   $("status-description").textContent =
-    "Recarregue a página. Se o problema continuar, consulte as instruções de execução no README.";
+    "Recarregue a página para tentar de novo.";
   $("board").setAttribute("aria-busy", "false");
 }
