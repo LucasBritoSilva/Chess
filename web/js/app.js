@@ -18,9 +18,13 @@ const symbols = {
 };
 const colors = { white: "Brancas", black: "Pretas" };
 const cells = [];
+// Deslocamento, em pixels, a partir do qual um clique vira arraste.
+const DRAG_THRESHOLD = 6;
 let api,
   state,
-  selected = null;
+  selected = null,
+  drag = null,
+  skipClick = false;
 
 function squareName(square) {
   return String.fromCharCode(97 + (square % 8)) + (Math.floor(square / 8) + 1);
@@ -46,7 +50,16 @@ function createBoard() {
       button.className = "square";
       button.classList.toggle("dark", (rank + file) % 2 === 0);
       button.dataset.square = squareName(square);
-      button.addEventListener("click", () => onSquare(square));
+      button.addEventListener("click", (event) => {
+        // Ignora o clique de ponteiro que o navegador gera ao fim de um arraste.
+        // Cliques de teclado têm detail 0 e nunca são ignorados.
+        if (skipClick && event.detail) {
+          skipClick = false;
+          return;
+        }
+        cancelDrag();
+        onSquare(square);
+      });
       for (const [label, value] of [
         ["rank", file === 0 ? rank + 1 : ""],
         ["file", rank === 0 ? squareName(square)[0] : ""],
@@ -113,6 +126,7 @@ function renderHistory() {
 }
 
 function refresh() {
+  cancelDrag();
   state = JSON.parse(api.state());
   selected = null;
   renderBoard();
@@ -172,6 +186,17 @@ function choosePromotion(moves) {
   $("promotion-dialog").showModal();
 }
 
+function movesBetween(from, to) {
+  return state.legalMoves.filter(
+    (move) => move.from === from && move.to === to,
+  );
+}
+
+function playMoves(moves) {
+  if (moves.length > 1) choosePromotion(moves);
+  else submitMove(moves[0]);
+}
+
 function onSquare(square) {
   if (!state || state.status !== "playing") return;
   $("feedback").textContent = "";
@@ -180,11 +205,8 @@ function onSquare(square) {
     renderBoard();
     return;
   }
-  const moves = state.legalMoves.filter(
-    (move) => move.from === selected && move.to === square,
-  );
-  if (moves.length > 1) choosePromotion(moves);
-  else if (moves.length === 1) submitMove(moves[0]);
+  const moves = movesBetween(selected, square);
+  if (moves.length) playMoves(moves);
   else if (state.legalMoves.some((move) => move.from === square)) {
     selected = square;
     renderBoard();
@@ -196,10 +218,112 @@ function onSquare(square) {
   }
 }
 
+// Encerra o gesto e remove tudo o que o arraste desenhou.
+function endDrag() {
+  const ended = drag;
+  if (!ended) return null;
+  drag = null;
+  const origin = cells[ended.from];
+  if (ended.ghost) {
+    ended.ghost.remove();
+    origin.classList.remove("dragging");
+    skipClick = true;
+  }
+  if (origin.hasPointerCapture(ended.pointerId))
+    origin.releasePointerCapture(ended.pointerId);
+  return ended;
+}
+
+// Desiste do arraste: a peça volta à origem e a partida não muda.
+function cancelDrag() {
+  if (!endDrag()?.ghost) return;
+  selected = null;
+  renderBoard();
+}
+
+function startDrag() {
+  selected = drag.from;
+  $("feedback").textContent = "";
+  renderBoard();
+  const origin = cells[drag.from];
+  drag.ghost = origin.querySelector("svg").cloneNode(true);
+  drag.ghost.classList.add("drag-ghost");
+  const size = `${origin.getBoundingClientRect().width * 0.86}px`;
+  drag.ghost.style.width = drag.ghost.style.height = size;
+  document.body.append(drag.ghost);
+  origin.classList.add("dragging");
+}
+
+$("board").addEventListener("pointerdown", (event) => {
+  if (drag) return;
+  skipClick = false;
+  const origin = event.target.closest(".square");
+  const from = cells.indexOf(origin);
+  if (
+    !event.isPrimary ||
+    event.button !== 0 ||
+    state?.status !== "playing" ||
+    $("promotion-dialog").open ||
+    !state.legalMoves.some((move) => move.from === from)
+  )
+    return;
+  origin.setPointerCapture(event.pointerId);
+  drag = {
+    pointerId: event.pointerId,
+    from,
+    x: event.clientX,
+    y: event.clientY,
+    ghost: null,
+  };
+});
+
+$("board").addEventListener("pointermove", (event) => {
+  if (drag?.pointerId !== event.pointerId) return;
+  if (!drag.ghost) {
+    const distance = Math.hypot(
+      event.clientX - drag.x,
+      event.clientY - drag.y,
+    );
+    if (distance < DRAG_THRESHOLD) return;
+    startDrag();
+  }
+  drag.ghost.style.transform = `translate(${event.clientX}px, ${event.clientY}px) translate(-50%, -50%)`;
+});
+
+$("board").addEventListener("pointerup", (event) => {
+  if (drag?.pointerId !== event.pointerId) return;
+  const { from, ghost } = endDrag();
+  if (!ghost) return; // Sem deslocamento: o evento de clique cuida da ação.
+  // Com o ponteiro capturado, event.target continua sendo a origem.
+  const target = document
+    .elementFromPoint(event.clientX, event.clientY)
+    ?.closest(".square");
+  const to = cells.indexOf(target);
+  const moves = movesBetween(from, to);
+  if (moves.length) {
+    playMoves(moves);
+    return;
+  }
+  selected = null;
+  renderBoard();
+  if (to !== -1 && to !== from)
+    $("feedback").textContent =
+      "Destino inválido. A peça voltou para a casa de origem.";
+});
+
+for (const type of ["pointercancel", "lostpointercapture"])
+  $("board").addEventListener(type, (event) => {
+    if (drag?.pointerId === event.pointerId) cancelDrag();
+  });
+window.addEventListener("blur", cancelDrag);
+$("board").addEventListener("dragstart", (event) => event.preventDefault());
+$("board").addEventListener("contextmenu", (event) => event.preventDefault());
+
 $("cancel-promotion").addEventListener("click", () =>
   $("promotion-dialog").close(),
 );
 $("new-game").addEventListener("click", () => {
+  cancelDrag();
   if (
     !window.confirm("Iniciar uma nova partida? O histórico atual será apagado.")
   )

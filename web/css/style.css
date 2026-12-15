@@ -186,6 +186,11 @@ h1 {
   border-radius: 3px;
   overflow: hidden;
   position: relative;
+  /* O toque sobre o tabuleiro arrasta peças em vez de rolar a página. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 .square {
   border: 0;
@@ -249,6 +254,20 @@ h1 {
 }
 .square.selected svg {
   transform: translateY(-2px);
+}
+.square.dragging {
+  cursor: grabbing;
+}
+.square.dragging svg {
+  visibility: hidden;
+}
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 4px #0004);
 }
 .white {
   --piece-fill: var(--white-piece);

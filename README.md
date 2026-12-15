@@ -85,7 +85,12 @@ Na primeira publicação, abra o repositório no GitHub e selecione **Settings �
 
 ## Como jogar
 
-As brancas começam. Clique em uma peça para ver os destinos legais e depois clique no destino escolhido. Para cancelar a seleção, clique outra vez na mesma peça. O painel mostra de quem é a vez e avisa quando há xeque ou quando a partida termina.
+As brancas começam. Há duas formas de mover uma peça:
+
+- **Arrastar e soltar:** segure a peça com o mouse, o dedo ou a caneta, leve-a até um dos destinos destacados e solte. Se soltar fora do tabuleiro ou em uma casa inválida, ela volta para a origem.
+- **Clicar:** clique ou toque na peça para ver os destinos legais e depois no destino escolhido. Para cancelar a seleção, clique outra vez na mesma peça.
+
+O painel mostra de quem é a vez e avisa quando há xeque ou quando a partida termina.
 
 Na promoção, escolha dama, torre, bispo ou cavalo. **Nova partida** pede confirmação antes de limpar o tabuleiro e o histórico. Também é possível usar Tab e Enter ou Espaço nos botões, com a navegação padrão do navegador.
 

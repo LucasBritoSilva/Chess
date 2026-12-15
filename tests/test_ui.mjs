@@ -16,6 +16,13 @@ window.HTMLDialogElement.prototype.close = function () {
   this.open = false;
   this.dispatchEvent(new window.Event('close'));
 };
+// jsdom has no pointer capture or layout; `hit` stands for the element under the pointer.
+const captured = new Map();
+window.Element.prototype.setPointerCapture = function (id) { captured.set(id, this); };
+window.Element.prototype.hasPointerCapture = function (id) { return captured.get(id) === this; };
+window.Element.prototype.releasePointerCapture = function (id) { captured.delete(id); };
+let hit = null;
+document.elementFromPoint = () => hit;
 await import('../web/js/app.js');
 const $ = id => document.getElementById(id);
 const square = name => document.querySelector(`[data-square="${name}"]`);
@@ -80,5 +87,113 @@ assert.match(square('a8').getAttribute('aria-label'), /cavalo \(brancas\)/);
 assert.match($('history').textContent, /bxa8=N/);
 restart();
 checkTitle('Brancas jogam.');
-console.log('PASS: DOM + real WebAssembly: selection, illegal moves, history, mate, reset/cancel, castling, en passant and promotion.');
+
+// Drag and drop. After a capture, events keep targeting the origin square.
+const pointer = (type, target, x, extra = {}) => target.dispatchEvent(new window.PointerEvent(type, {
+  bubbles: true, pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: 0, ...extra,
+}));
+const mouseClick = name => square(name).dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail: 1 }));
+const hold = (from, extra) => { pointer('pointerdown', square(from), 0, extra); pointer('pointermove', square(from), 40, extra); };
+const dragTo = (from, to) => {
+  hold(from);
+  hit = to ? square(to) : document.body;
+  pointer('pointerup', square(from), 80);
+  mouseClick(from); // The browser click that follows a mouse drag.
+};
+const moveCount = () => document.querySelectorAll('.history-row > span:not(:first-child)')
+  .values().filter(cell => cell.textContent !== '—').toArray().length;
+const assertClean = () => {
+  assert.equal(document.querySelectorAll('.drag-ghost, .dragging').length, 0);
+  assert.equal(captured.size, 0);
+};
+
+hold('e2');
+assert.equal(document.querySelectorAll('.drag-ghost').length, 1);
+assert.equal(square('e2').classList.contains('dragging'), true);
+assert.equal(square('e2').classList.contains('selected'), true);
+assert.equal(document.querySelectorAll('.legal').length, 2);
+hit = square('e4');
+pointer('pointerup', square('e2'), 80);
+mouseClick('e2');
+assert.equal(moveCount(), 1);
+assert.equal(document.querySelectorAll('.selected, .legal').length, 0);
+assertClean();
+dragTo('d7', 'd5');
+dragTo('e4', 'd5');
+assert.match($('history').textContent, /exd5/);
+assert.equal(moveCount(), 3);
+assertClean();
+
+for (const destination of ['e4', null, 'd8']) {
+  dragTo('d8', destination); // Illegal square, outside the board and origin.
+  assert.equal(moveCount(), 3);
+  assert.equal(document.querySelectorAll('.selected, .legal').length, 0);
+  assertClean();
+}
+
+for (const cancel of [
+  () => pointer('pointercancel', square('d8'), 40),
+  () => pointer('lostpointercapture', square('d8'), 40),
+  () => window.dispatchEvent(new window.Event('blur')),
+  () => { acceptRestart = false; restart(); acceptRestart = true; },
+]) {
+  hold('d8');
+  cancel();
+  hit = square('d5');
+  pointer('pointerup', square('d8'), 80);
+  mouseClick('d8');
+  assert.equal(moveCount(), 3);
+  assert.equal(document.querySelectorAll('.selected, .legal').length, 0);
+  assertClean();
+}
+hold('d8');
+restart();
+assert.equal(moveCount(), 0);
+assertClean();
+
+// Below the threshold the gesture stays a click.
+pointer('pointerdown', square('e2'), 0);
+pointer('pointermove', square('e2'), 3);
+assert.equal(document.querySelectorAll('.drag-ghost').length, 0);
+pointer('pointerup', square('e2'), 3);
+mouseClick('e2');
+assert.equal(square('e2').classList.contains('selected'), true);
+assertClean();
+// A drag without a trailing click (touch) must not swallow the next keyboard click.
+hold('e2');
+hit = square('e4');
+pointer('pointerup', square('e2'), 80);
+square('e7').click();
+assert.equal(square('e7').classList.contains('selected'), true);
+restart();
+
+for (const extra of [{ button: 2 }, { isPrimary: false }]) {
+  hold('e2', extra);
+  assertClean();
+}
+hold('e7'); // Not this side's turn.
+assertClean();
+
+playSequence(['a2a4', 'h7h5', 'a4a5', 'h5h4', 'a5a6', 'h4h3', 'a6b7', 'h3g2']);
+dragTo('b7', 'a8');
+assert.equal($('promotion-dialog').open, true);
+assert.equal(moveCount(), 8);
+assertClean();
+hold('b1');
+assertClean();
+click('cancel-promotion');
+assert.match(square('b7').getAttribute('aria-label'), /peão \(brancas\)/);
+dragTo('b7', 'a8');
+$('promotion-options').querySelector('[aria-label="Promover a dama"]').click();
+assert.match(square('a8').getAttribute('aria-label'), /dama \(brancas\)/);
+assert.equal(moveCount(), 9);
+
+restart();
+playSequence(['f2f3', 'e7e5', 'g2g4']);
+dragTo('d8', 'h4');
+checkTitle('Pretas vencem!');
+hold('e2');
+assertClean();
+restart();
+console.log('PASS: DOM + real WebAssembly: selection, illegal moves, history, mate, reset/cancel, castling, en passant, promotion and drag and drop.');
 window.close();
