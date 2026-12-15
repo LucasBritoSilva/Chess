@@ -1,6 +1,8 @@
 # ChessGame
 
-Um jogo de xadrez para duas pessoas no mesmo computador. O projeto usa C++ para as regras e WebAssembly para executá-las no navegador. A interface é feita com HTML, CSS e JavaScript, sem frameworks.
+Um jogo de xadrez para duas pessoas no mesmo dispositivo. O projeto usa C++ para as regras e WebAssembly para executá-las no navegador. A interface é feita com HTML, CSS e JavaScript, sem frameworks.
+
+**Jogue no navegador:** https://LucasBritoSilva.github.io/Chess/
 
 ## Funcionalidades
 
@@ -75,6 +77,12 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -EmsdkPath 'D:\Ferram
 
 Compile novamente depois de alterar o C++. Os arquivos `chess.mjs` e `chess.wasm` não são versionados. Abrir `index.html` diretamente por `file://` não substitui o servidor HTTP.
 
+## Publicação no GitHub Pages
+
+O workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) roda a cada push na `main`. Ele compila o C++ com o Emscripten 7.0.0, executa os testes WebAssembly e de interface e publica a pasta `web/`, incluindo os arquivos gerados. Não é preciso versioná-los.
+
+Na primeira publicação, abra o repositório no GitHub e selecione **Settings → Pages → Build and deployment → Source → GitHub Actions**. Depois, faça um push na `main` ou abra **Actions → Publicar no GitHub Pages → Run workflow**. O endereço aparece na etapa `deploy` quando a execução termina.
+
 ## Como jogar
 
 As brancas começam. Clique em uma peça para ver os destinos legais e depois clique no destino escolhido. Para cancelar a seleção, clique outra vez na mesma peça. O painel mostra de quem é a vez e avisa quando há xeque ou quando a partida termina.
@@ -115,4 +123,4 @@ A revisão passou em **124 verificações C++**, executadas nativamente e em Web
 - Material insuficiente cobre reis isolados; rei e um bispo ou cavalo contra rei; e posições só com reis e bispos, todos os bispos em casas da mesma cor. Posições mortas mais complexas não são detectadas automaticamente.
 - A partida fica na memória da aba. Recarregar ou fechar a página perde o progresso. Não há opção de desfazer.
 - O jogo é local: não tem adversário controlado pelo computador nem partidas online.
-- A revisão da interface foi feita com testes DOM e WebAssembly real. O acesso ao navegador estava indisponível nesta sessão, então a aparência em desktop e celular ainda não foi inspecionada visualmente. Os testes DOM simulam os diálogos e não verificam a renderização do CSS.
+- A interface foi conferida no Chrome, em tamanhos de computador, tablet e celular simulados. Não houve teste em aparelhos físicos, Firefox ou Safari.
